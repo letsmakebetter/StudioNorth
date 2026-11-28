@@ -53,7 +53,7 @@ Implemented Core flows:
 - Calculate open-task workload from task records.
 - Use a task-create idempotency key so resubmitting the same form cannot insert a duplicate task. When a save fails, the page shows an error and retains that key; re-enter the task details and retry.
 
-Still to do before the January submission: automated unit/integration and end-to-end coverage, GitHub Actions quality gates, attachment support if time allows, final design note/demo recording, and a complete local database/browser walkthrough. These are later-course and submission tasks; the supplied course schedule places testing/CI after database/ORM and authentication topics and reserves a final project/demo period.
+Still to do before the January submission: database-backed integration tests for workspace/project constraints, transaction failure and concurrent status changes; end-to-end coverage for creating and moving tasks, filters, persistence and failed-save retry; verification that the GitHub Actions run is green; and a complete local database/browser acceptance walkthrough. Attachment support is optional Stretch scope and should follow the Core acceptance work. Finish and review the design note, record the 5–8 minute demo with a backup, and prepare the course-required runbook/staging evidence. The current test scripts and workflow provide an initial foundation; they do not yet cover every SRS acceptance criterion.
 
 ## Data model and migrations
 
