@@ -9,6 +9,8 @@ import { clearCurrentUser, getCurrentUser, getMembership, setCurrentUser } from 
 import { commentSchema, loginSchema, membershipSchema, milestoneSchema, projectSchema, statusSchema, taskSchema, taskUpdateSchema, validationMessage, workspaceSchema } from "@/lib/validation";
 
 type Status = "READY" | "DOING" | "DONE";
+const unknownUserSalt = "StudioNorth-login-check";
+const unknownUserHash = scryptSync("not-a-real-password", unknownUserSalt, 64);
 
 class ActionError extends Error {}
 
@@ -32,13 +34,16 @@ async function requireRole(workspaceId: string, allowed: readonly string[]) {
 }
 
 export async function signInDemo(data: FormData) {
+  if (process.env.NODE_ENV === "production") {
+    redirect("/?error=Sign-in+is+not+available.+Contact+the+workspace+administrator.");
+  }
   const parsed = loginSchema.safeParse({ email: field(data, "email").toLowerCase(), password: String(data.get("password") ?? "") });
   if (!parsed.success) redirect(`/?error=${encodeURIComponent(validationMessage(parsed.error))}`);
   const user = await db.user.findUnique({ where: { email: parsed.data.email } });
-  if (!user) redirect("/?error=Email+or+password+is+incorrect.");
-  const submitted = scryptSync(parsed.data.password, user.passwordSalt, 64);
-  const saved = Buffer.from(user.passwordHash, "hex");
+  const submitted = scryptSync(parsed.data.password, user?.passwordSalt ?? unknownUserSalt, 64);
+  const saved = user ? Buffer.from(user.passwordHash, "hex") : unknownUserHash;
   if (submitted.length !== saved.length || !timingSafeEqual(submitted, saved)) redirect("/?error=Email+or+password+is+incorrect.");
+  if (!user) redirect("/?error=Email+or+password+is+incorrect.");
   const membership = await db.workspaceMembership.findFirst({ where: { userId: user.id }, orderBy: { createdAt: "asc" } });
   if (!membership) redirect("/?error=This+account+does+not+belong+to+a+workspace.");
   await setCurrentUser(user.id);
@@ -64,8 +69,11 @@ export async function createWorkspace(data: FormData) {
   if (!parsed.success) redirect(`/?error=${encodeURIComponent(validationMessage(parsed.error))}`);
   let workspaceId: string;
   try {
-    const workspace = await db.workspace.create({ data: parsed.data });
-    await db.workspaceMembership.create({ data: { workspaceId: workspace.id, userId: user.id, role: "MANAGER" } });
+    const workspace = await db.$transaction(async (tx) => {
+      const created = await tx.workspace.create({ data: parsed.data });
+      await tx.workspaceMembership.create({ data: { workspaceId: created.id, userId: user.id, role: "MANAGER" } });
+      return created;
+    });
     workspaceId = workspace.id;
     revalidatePath("/");
   } catch {
@@ -115,12 +123,22 @@ export async function addWorkspaceMember(data: FormData) {
     const parsed = membershipSchema.parse({ workspaceId, userId: field(data, "userId"), role: field(data, "role") });
     const { userId, role } = parsed;
     const user = await db.user.findUnique({ where: { id: userId }, select: { id: true } });
-    if (!user) throw new ActionError("Choose a seeded demo user.");
-    await db.workspaceMembership.upsert({
-      where: { workspaceId_userId: { workspaceId, userId } },
-      update: { role },
-      create: { workspaceId, userId, role },
-    });
+    if (!user) throw new ActionError("Choose a team member.");
+    await db.$transaction(async (tx) => {
+      const existing = await tx.workspaceMembership.findUnique({
+        where: { workspaceId_userId: { workspaceId, userId } },
+        select: { role: true },
+      });
+      if (existing?.role === "MANAGER" && role !== "MANAGER") {
+        const managerCount = await tx.workspaceMembership.count({ where: { workspaceId, role: "MANAGER" } });
+        if (managerCount <= 1) throw new ActionError("Keep at least one manager in this workspace.");
+      }
+      await tx.workspaceMembership.upsert({
+        where: { workspaceId_userId: { workspaceId, userId } },
+        update: { role },
+        create: { workspaceId, userId, role },
+      });
+    }, { isolationLevel: "Serializable" });
     revalidatePath("/");
   } catch (error) {
     errorMessage = actionError(error, "Membership could not be saved.");

@@ -29,6 +29,18 @@
 - Do not report a save as successful unless it actually succeeded.
 - Avoid recording passwords, session tokens or other secrets in logs.
 
+## Public release gate
+
+- The classroom accounts and shared demo password are for local development only. Demo sign-in and demo seeding fail closed when `NODE_ENV=production`.
+- The current project does not have production account creation/invitations, password reset, account recovery, or persistent rate limiting. Do not deploy it as a public service until those flows and a real identity lifecycle are implemented and reviewed.
+- Set a unique `SESSION_SECRET` of at least 32 characters in every environment. Never reuse the example value.
+- Configure HTTPS at the deployment edge. The session cookie is HTTP-only, SameSite=Lax, and secure in production.
+- The app sets baseline browser protections (content-type sniffing, framing, referrer, and browser feature policies). A deployment-specific Content Security Policy and HTTPS policy still need to be designed and verified before launch.
+
+## Review boundary
+
+This baseline is a source review and local behavior check, not a penetration test or a production security certification. No automated attack scanner or load test has been run.
+
 ## Dependency audit — 19 October 2026
 
 The initial full npm audit reported five high-severity findings

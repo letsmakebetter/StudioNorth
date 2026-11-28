@@ -2,7 +2,6 @@
   return Response.json(
     {
       status: "ok",
-      service: "studionorth",
     },
     {
       headers: {

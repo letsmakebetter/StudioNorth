@@ -3,12 +3,19 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 
-const cookieName = "studio_demo_session";
+const cookieName = "studio_session";
+const exampleSecret = "replace-with-a-long-random-local-secret";
+
+function sessionSecret() {
+  const secret = process.env.SESSION_SECRET;
+  if (!secret || secret.length < 32 || secret === exampleSecret) {
+    throw new Error("Session security is not configured.");
+  }
+  return secret;
+}
 
 function signature(userId: string) {
-  const secret = process.env.SESSION_SECRET;
-  if (!secret) throw new Error("SESSION_SECRET is not configured.");
-  return createHmac("sha256", secret).update(userId).digest("hex");
+  return createHmac("sha256", sessionSecret()).update(userId).digest("hex");
 }
 
 export async function getCurrentUser() {

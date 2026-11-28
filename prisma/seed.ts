@@ -22,6 +22,9 @@ const passwordRecords = (email: string) => {
 };
 
 async function main() {
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("Demo seed data cannot be created in production.");
+  }
   const homepageDueDate = previousFriday();
   const availabilityDueDate = dayFromToday(5);
   const reviewDueDate = dayFromToday(-7);
