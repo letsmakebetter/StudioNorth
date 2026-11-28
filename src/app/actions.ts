@@ -244,19 +244,30 @@ export async function moveTask(data: FormData) {
   messagePath(workspaceId, "notice", "Status and activity were saved together.");
 }
 
-export async function addComment(data: FormData) {
-  const workspaceId = field(data, "workspaceId");
-  let errorMessage: string | null = null;
+export type AddCommentResult = {
+  comment: { id: string; body: string; authorName: string; createdAt: string } | null;
+  error: string | null;
+};
+
+export async function addComment(data: FormData): Promise<AddCommentResult> {
   try {
+    const workspaceId = field(data, "workspaceId");
     const { user } = await requireRole(workspaceId, ["MANAGER", "MEMBER"]);
-    const parsed = commentSchema.parse({ workspaceId, taskId: field(data, "taskId"), body: field(data, "body") });
-    const taskId = parsed.taskId;
-    if (!(await db.task.findFirst({ where: { id: taskId, project: { workspaceId } }, select: { id: true } }))) throw new ActionError("Task not found in this workspace.");
-    await db.taskComment.create({ data: { taskId, authorId: user.id, body: parsed.body } });
-    revalidatePath("/");
+    const parsed = commentSchema.safeParse({ workspaceId, taskId: field(data, "taskId"), body: field(data, "body") });
+    if (!parsed.success) return { comment: null, error: validationMessage(parsed.error) };
+    const taskId = parsed.data.taskId;
+    if (!(await db.task.findFirst({ where: { id: taskId, project: { workspaceId } }, select: { id: true } }))) {
+      return { comment: null, error: "Task not found in this workspace." };
+    }
+    const comment = await db.taskComment.create({
+      data: { taskId, authorId: user.id, body: parsed.data.body },
+      select: { id: true, body: true, createdAt: true, author: { select: { name: true } } },
+    });
+    return {
+      comment: { id: comment.id, body: comment.body, authorName: comment.author.name, createdAt: comment.createdAt.toISOString() },
+      error: null,
+    };
   } catch (error) {
-    errorMessage = actionError(error, "Comment could not be saved. Retry once the connection is available.");
+    return { comment: null, error: actionError(error, "Comment could not be saved. Please try again.") };
   }
-  if (errorMessage) messagePath(workspaceId, "error", errorMessage);
-  messagePath(workspaceId, "notice", "Comment added.");
 }

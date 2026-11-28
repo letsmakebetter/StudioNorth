@@ -12,6 +12,8 @@ When a manager submits a new task, the browser sends a server action with the pr
 
 Task movement follows the same boundary checks. In one Prisma transaction, the server reads the current status, conditionally updates it only if it has not changed in the meantime, then appends the activity event. If a concurrent save won first, the second request reports that the board should be reloaded; it does not overwrite the first event.
 
+The dashboard is an async Server Component: it reads the session and authorized workspace data, then renders the board. Comments and activity are a focused Client Component because adding a comment needs local pending, error, and success states. Its Server Action rechecks the session, role, workspace, task, and Zod input, then returns only the created comment's safe display fields. The client appends that comment to its local list; it does not invalidate and re-query the whole dashboard route. Other mutations still use route revalidation where several server-rendered sections need to change.
+
 ## Authorization boundary and limitations
 
 The three seeded demo accounts use a classroom password stored as salted scrypt hashes. Successful login creates a signed HTTP-only cookie; each page load and write action checks the session and the selected workspace membership. Observer actions are omitted from the rendered interface and rejected by the server. This login is appropriate for local demonstration, while production use still needs rate limiting, password reset, and full account lifecycle support.

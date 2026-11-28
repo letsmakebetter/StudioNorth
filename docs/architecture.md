@@ -15,7 +15,7 @@ Core functionality takes priority over optional features.
 - Vitest for unit and integration tests
 - Playwright for end-to-end tests
 
-Testing and database dependencies will be installed in dedicated steps.
+Vitest and Playwright are installed for the initial unit and browser smoke checks. Database-backed integration coverage continues as a separate step.
 
 ## Application layers
 
@@ -25,6 +25,14 @@ Testing and database dependencies will be installed in dedicated steps.
 4. Authorization: identity, role and workspace access checks.
 5. Repositories: scoped database queries.
 6. PostgreSQL: persistent records and relational integrity.
+
+## Current implementation boundary
+
+- `src/app/page.tsx` is the async Server Component entry point. It reads the signed-in user and workspace-scoped data before rendering the board.
+- `src/app/actions.ts` contains Server Actions. Each protected mutation checks the current session and workspace role at the server boundary.
+- `src/features/tasks/comments-activity.tsx` is a narrow Client Component for the comments/activity disclosure. Only this section needs immediate local state while a comment is saving.
+- `src/lib/validation.ts` and `src/lib/task-rules.ts` contain runtime input schemas and pure task rules.
+- The route and Server Actions still call Prisma directly. Extracting feature queries and application services is a maintainability step for later project work; workspace scoping and authorization remain server-side.
 
 ## Architecture rules
 
@@ -45,4 +53,4 @@ Testing and database dependencies will be installed in dedicated steps.
 4. Workspace, project and milestone management — complete for Core
 5. Tasks and status board — complete for Core
 6. Comments, activity and filtering — complete for Core
-7. Automated verification, CI, final documentation and demo evidence — remaining
+7. Initial unit/browser checks and CI — implemented; deeper integration/security coverage and demo evidence — remaining

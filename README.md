@@ -4,7 +4,7 @@ Studio North is an SFWE475 project planning board for client teams. The current 
 
 ## Local setup
 
-Prerequisites: Node.js 20.9 or newer, npm, and PostgreSQL.
+Prerequisites: Node.js 22.12 or newer, npm, and PostgreSQL.
 
 1. Create local PostgreSQL databases named `studionorth` and `studionorth_shadow`; give the application role ownership of both so Prisma can use the second database for development migration diffs.
 2. Copy `.env.example` to `.env`. Set `DATABASE_URL` and `SHADOW_DATABASE_URL` to the local database credentials and replace `SESSION_SECRET` with a long random string. Keep `.env` private; it is ignored by Git.
@@ -19,6 +19,8 @@ Prerequisites: Node.js 20.9 or newer, npm, and PostgreSQL.
 5. Start the app with `npm run dev` and open `http://localhost:3000`.
 
 The `predev`, `prebuild`, and `predb:seed` scripts generate the Prisma client from the checked-in schema. `npm run db:studio` opens Prisma Studio.
+
+Run `npm run lint`, `npm run typecheck`, and `npm run test:unit` for local quality checks. `npm run test:e2e` starts the app if one is not already running and checks login, workspace separation, and Observer permissions against the local seeded database. The comment-save browser flow runs only in CI against its disposable database, so local test runs do not add test comments. Pull requests and pushes to `main` or `codex/*` run the checks in GitHub Actions, including migration, build, and browser checks.
 
 ## Demo data
 
