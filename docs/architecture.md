@@ -39,10 +39,10 @@ Testing and database dependencies will be installed in dedicated steps.
 
 ## Delivery order
 
-1. Foundation and configuration
-2. Database schema, migrations and seed data
-3. Authentication and authorization
-4. Workspace, project and milestone management
-5. Tasks and status board
-6. Comments, activity and filtering
-7. Automated verification and documentation
+1. Foundation and configuration — complete
+2. Database schema, migration and seed data — complete
+3. Demo login and workspace role enforcement — complete for the classroom demo
+4. Workspace, project and milestone management — complete for Core
+5. Tasks and status board — complete for Core
+6. Comments, activity and filtering — complete for Core
+7. Automated verification, CI, final documentation and demo evidence — remaining

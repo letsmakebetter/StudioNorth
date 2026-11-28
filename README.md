@@ -1,36 +1,58 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Studio North
 
-## Getting Started
+Studio North is an SFWE475 project planning board for client teams. The current implementation covers workspaces, projects, milestones, task assignment, priorities, estimates, due dates, a three-column status board, comments, status activity, filters, workload counts, and a read-only Observer demo.
 
-First, run the development server:
+## Local setup
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+Prerequisites: Node.js 20.9 or newer, npm, and PostgreSQL.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+1. Create local PostgreSQL databases named `studionorth` and `studionorth_shadow`; give the application role ownership of both so Prisma can use the second database for development migration diffs.
+2. Copy `.env.example` to `.env`. Set `DATABASE_URL` and `SHADOW_DATABASE_URL` to the local database credentials and replace `SESSION_SECRET` with a long random string. Keep `.env` private; it is ignored by Git.
+3. Install dependencies with `npm install`.
+4. Apply the migration and create the demo dataset:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+   ```powershell
+   npm run db:migrate
+   npm run db:seed
+   ```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+5. Start the app with `npm run dev` and open `http://localhost:3000`.
 
-## Learn More
+The `predev`, `prebuild`, and `predb:seed` scripts generate the Prisma client from the checked-in schema. `npm run db:studio` opens Prisma Studio.
 
-To learn more about Next.js, take a look at the following resources:
+## Demo data
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The seed creates three selectable local demo identities:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Identity | Workspace role | Email |
+| --- | --- | --- |
+| Alex Morgan | Manager | `manager@studionorth.local` |
+| Sam Lee | Member | `member@studionorth.local` |
+| Taylor Reed | Observer | `observer@studionorth.local` |
 
-## Deploy on Vercel
+All three seeded accounts use the local demo password `StudioNorth475!`. Their passwords are stored as salted scrypt hashes. This login is intended for a classroom demo; rate limiting, password reset, and production account operations remain follow-on work. Each signed, HTTP-only session is checked against workspace membership and role by server actions.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The seed also creates `Studio North` and `Harbor Works`. Their projects and tasks are separate so workspace isolation is visible immediately. In Studio North, the seeded overdue task has a comment explaining a moved client review, plus a status activity record.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Current scope and remaining work
+
+Implemented Core flows:
+
+- Create workspaces, projects, milestones, and tasks.
+- Add demo users to a workspace and set their role.
+- Assign a task, set priority, estimate, milestone, and due date; edit its details later.
+- Move tasks between Ready, Doing, and Done. Each successful status change and its activity event commit in one transaction.
+- Add comments and view the latest status activity.
+- Filter by assignee, status, and overdue-only. Overdue is derived from a UTC calendar date and current status.
+- Scope project, task, comment, activity, and mutation queries to the selected workspace.
+- Hide edit actions from Observers and reject their mutation requests on the server.
+- Calculate open-task workload from task records.
+- Use a task-create idempotency key so resubmitting the same form cannot insert a duplicate task. When a save fails, the page shows an error and retains that key; re-enter the task details and retry.
+
+Still to do before the January submission: automated unit/integration and end-to-end coverage, GitHub Actions quality gates, attachment support if time allows, final design note/demo recording, and a complete local database/browser walkthrough. These are later-course and submission tasks; the supplied course schedule places testing/CI after database/ORM and authentication topics and reserves a final project/demo period.
+
+## Data model and migrations
+
+`prisma/schema.prisma` is the relational source of truth. Apply future schema changes with `npm run db:migrate`; commit the generated migration folder. `prisma/seed.ts` uses stable record IDs and upserts so the demo setup can be repeated.
+
+More detail about the relationships and request path is in [the design note](docs/design-note.md).
