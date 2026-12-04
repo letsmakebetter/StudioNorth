@@ -94,7 +94,6 @@ export async function createProject(data: FormData) {
     errorMessage = actionError(error, "Project could not be saved. Retry from the form.");
   }
   if (errorMessage) messagePath(workspaceId, "error", errorMessage);
-  messagePath(workspaceId, "notice", "Project created.");
 }
 
 export async function createMilestone(data: FormData) {
@@ -112,7 +111,6 @@ export async function createMilestone(data: FormData) {
     errorMessage = actionError(error, "Milestone could not be saved.");
   }
   if (errorMessage) messagePath(workspaceId, "error", errorMessage);
-  messagePath(workspaceId, "notice", "Milestone created.");
 }
 
 export async function addWorkspaceMember(data: FormData) {
@@ -144,7 +142,6 @@ export async function addWorkspaceMember(data: FormData) {
     errorMessage = actionError(error, "Membership could not be saved.");
   }
   if (errorMessage) messagePath(workspaceId, "error", errorMessage);
-  messagePath(workspaceId, "notice", "Workspace membership saved.");
 }
 
 export async function createTask(data: FormData) {
@@ -190,7 +187,6 @@ export async function createTask(data: FormData) {
     if (key) redirect(`/?workspace=${encodeURIComponent(workspaceId)}&retryKey=${encodeURIComponent(key)}&error=${encodeURIComponent(errorMessage)}`);
   }
   if (errorMessage) messagePath(workspaceId, "error", errorMessage);
-  messagePath(workspaceId, "notice", "Task created.");
 }
 
 export async function updateTask(data: FormData) {
@@ -218,7 +214,6 @@ export async function updateTask(data: FormData) {
     errorMessage = actionError(error, "Task could not be updated. Retry the save.");
   }
   if (errorMessage) messagePath(workspaceId, "error", errorMessage);
-  messagePath(workspaceId, "notice", "Task details updated.");
 }
 
 export async function moveTask(data: FormData) {
@@ -241,7 +236,6 @@ export async function moveTask(data: FormData) {
     errorMessage = actionError(error, "Status could not be saved. Reload and retry.");
   }
   if (errorMessage) messagePath(workspaceId, "error", errorMessage);
-  messagePath(workspaceId, "notice", "Status and activity were saved together.");
 }
 
 export type AddCommentResult = {
