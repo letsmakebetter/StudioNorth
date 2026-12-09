@@ -20,6 +20,10 @@
     "db:migrate:deploy": "prisma migrate deploy",
     "predb:seed": "prisma generate",
     "db:seed": "prisma db seed",
+    "predb:bootstrap": "prisma generate",
+    "db:bootstrap": "tsx prisma/bootstrap-production.ts",
+    "predb:reset-production-password": "prisma generate",
+    "db:reset-production-password": "tsx prisma/reset-production-password.ts",
     "db:studio": "prisma studio"
   },
   "dependencies": {

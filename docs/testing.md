@@ -41,5 +41,4 @@ The browser checks use independent contexts and seeded demo identities. Local ru
 - Add a comment and verify activity history.
 - Verify the overdue filter and workspace separation.
 
-The test frameworks and automated test scripts will be added
-before these test cases are considered implemented.
+These scenarios remain uncovered by the current automated checks. Treat them as a manual acceptance checklist before opening the deployment to public access; add focused integration and end-to-end coverage as the project approaches its final submission.

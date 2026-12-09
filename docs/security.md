@@ -31,8 +31,11 @@
 
 ## Public release gate
 
-- The classroom accounts and shared demo password are for local development only. Demo sign-in and demo seeding fail closed when `NODE_ENV=production`.
-- The current project does not have production account creation/invitations, password reset, account recovery, or persistent rate limiting. Do not deploy it as a public service until those flows and a real identity lifecycle are implemented and reviewed.
+- Local seeded classroom accounts and their shared password remain development-only. Production sign-in accepts only separately provisioned accounts; demo seeding still fails closed when `NODE_ENV=production`.
+- Run the one-time `npm run db:bootstrap` with three unique accounts and 16+ character passwords stored only in `.env.production.local`. It creates a Manager, Member, Observer and a sample workspace set; it refuses duplicate emails.
+- Failed sign-in attempts are counted in PostgreSQL and limited to 10 per email in a rolling 15-minute window. A successful sign-in clears that email's counter. This is an account-level control, not a comprehensive bot or distributed denial-of-service defense.
+- Managers can set a temporary password for accounts in their workspace. A forgotten Manager password requires the operator-only `npm run db:reset-production-password` procedure. There is no public signup or email-based password recovery; keep access invite-only and distribute initial credentials privately.
+- Before public access, complete the end-to-end and security checks in [testing.md](testing.md), verify provider limits/backups, and conduct a targeted security review. This classroom release is not a security certification.
 - Set a unique `SESSION_SECRET` of at least 32 characters in every environment. Never reuse the example value.
 - Configure HTTPS at the deployment edge. The session cookie is HTTP-only, SameSite=Lax, and secure in production.
 - The app sets baseline browser protections (content-type sniffing, framing, referrer, and browser feature policies). A deployment-specific Content Security Policy and HTTPS policy still need to be designed and verified before launch.

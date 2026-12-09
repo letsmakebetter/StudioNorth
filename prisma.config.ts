@@ -1,5 +1,7 @@
-import "dotenv/config";
+import { config } from "dotenv";
 import { defineConfig, env } from "prisma/config";
+
+config({ path: process.env.NODE_ENV === "production" ? ".env.production.local" : ".env" });
 
 export default defineConfig({
   schema: "prisma/schema.prisma",
@@ -8,7 +10,7 @@ export default defineConfig({
     seed: "tsx prisma/seed.ts",
   },
   datasource: {
-    url: env("DATABASE_URL"),
-    shadowDatabaseUrl: env("SHADOW_DATABASE_URL"),
+    url: process.env.DIRECT_URL ?? env("DATABASE_URL"),
+    shadowDatabaseUrl: process.env.SHADOW_DATABASE_URL,
   },
 });

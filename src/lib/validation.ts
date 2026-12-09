@@ -9,7 +9,10 @@ export const workspaceUpdateSchema = workspaceSchema.extend({ workspaceId: z.str
 export const projectUpdateSchema = projectSchema.extend({ projectId: z.string().min(1) });
 export const milestoneSchema = z.object({ workspaceId: z.string().min(1), projectId: z.string().min(1), name: z.string().trim().min(2).max(100), dueDate: date });
 export const membershipSchema = z.object({ workspaceId: z.string().min(1), userId: z.string().min(1), role: z.enum(["MANAGER", "MEMBER", "OBSERVER"]) });
-export const memberUpdateSchema = membershipSchema.extend({ name: z.string().trim().min(2).max(100) });
+export const memberUpdateSchema = membershipSchema.extend({
+  name: z.string().trim().min(2).max(100),
+  password: z.union([z.literal(""), z.string().min(16).max(128)]),
+});
 export const taskSchema = z.object({
   workspaceId: z.string().min(1), projectId: z.string().min(1), milestoneId: z.string(), assigneeId: z.string(),
   title: z.string().trim().min(2).max(140), description: z.string().trim().max(1200),

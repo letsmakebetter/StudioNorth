@@ -34,7 +34,7 @@ The seed creates three selectable local demo identities:
 
 All three seeded accounts use the local demo password `StudioNorth475!`. Their passwords are stored as salted scrypt hashes. This login is intended for a classroom demo; rate limiting, password reset, and production account operations remain follow-on work. Each signed, HTTP-only session is checked against workspace membership and role by server actions.
 
-The demo accounts and shared password are local-only. Production mode rejects demo sign-in and refuses to create demo seed data. The current build is not ready for public account access; see the [public release gate](docs/security.md#public-release-gate) before deployment.
+The demo accounts and shared password are local-only. Production sign-in uses separately provisioned accounts; the production-only bootstrap refuses demo seed data and creates a real Manager, Member, and Observer using private passwords. Failed sign-ins are rate-limited per email. The production setup is invite-only and has no email-based password recovery; review the [public release gate](docs/security.md#public-release-gate) and [deployment runbook](docs/deployment.md) before deployment.
 
 The seed also creates `Studio North` and `Harbor Works`. Their projects and tasks are separate so workspace isolation is visible immediately. In Studio North, the seeded overdue task has a comment explaining a moved client review, plus a status activity record.
 

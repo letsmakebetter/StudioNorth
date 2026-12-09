@@ -39,6 +39,15 @@ model User {
   createdAt    DateTime             @default(now())
 }
 
+model LoginAttempt {
+  email           String   @id
+  failures        Int      @default(0)
+  windowStartedAt DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([windowStartedAt])
+}
+
 model Workspace {
   id          String                @id @default(cuid())
   name        String

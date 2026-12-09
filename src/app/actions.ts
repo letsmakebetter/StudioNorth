@@ -1,6 +1,6 @@
 "use server";
 
-import { scryptSync, timingSafeEqual } from "node:crypto";
+import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ZodError } from "zod";
@@ -11,6 +11,8 @@ import { commentSchema, loginSchema, memberUpdateSchema, membershipSchema, miles
 type Status = "READY" | "DOING" | "DONE";
 const unknownUserSalt = "StudioNorth-login-check";
 const unknownUserHash = scryptSync("not-a-real-password", unknownUserSalt, 64);
+const loginWindowMs = 15 * 60 * 1000;
+const maxLoginFailures = 10;
 
 class ActionError extends Error {}
 
@@ -29,23 +31,42 @@ function actionError(error: unknown, fallback: string) {
 async function requireRole(workspaceId: string, allowed: readonly string[]) {
   const context = await getMembership(workspaceId);
   if (!context) throw new ActionError("You do not have access to this workspace.");
-  if (!allowed.includes(context.membership.role)) throw new ActionError("This demo role is read-only for that action.");
+  if (!allowed.includes(context.membership.role)) throw new ActionError("This role is read-only for that action.");
   return context;
 }
 
-export async function signInDemo(data: FormData) {
-  if (process.env.NODE_ENV === "production") {
-    redirect("/?error=Sign-in+is+not+available.+Contact+the+workspace+administrator.");
-  }
+export async function signIn(data: FormData) {
   const parsed = loginSchema.safeParse({ email: field(data, "email").toLowerCase(), password: String(data.get("password") ?? "") });
   if (!parsed.success) redirect(`/?error=${encodeURIComponent(validationMessage(parsed.error))}`);
+  const windowCutoff = new Date(Date.now() - loginWindowMs);
+  await db.loginAttempt.deleteMany({ where: { windowStartedAt: { lte: windowCutoff } } });
+  const previousAttempts = await db.loginAttempt.findUnique({ where: { email: parsed.data.email }, select: { failures: true, windowStartedAt: true } });
+  if (previousAttempts && previousAttempts.failures >= maxLoginFailures && previousAttempts.windowStartedAt > windowCutoff) {
+    redirect("/?error=Too+many+sign-in+attempts.+Try+again+in+15+minutes.");
+  }
   const user = await db.user.findUnique({ where: { email: parsed.data.email } });
   const submitted = scryptSync(parsed.data.password, user?.passwordSalt ?? unknownUserSalt, 64);
   const saved = user ? Buffer.from(user.passwordHash, "hex") : unknownUserHash;
-  if (submitted.length !== saved.length || !timingSafeEqual(submitted, saved)) redirect("/?error=Email+or+password+is+incorrect.");
-  if (!user) redirect("/?error=Email+or+password+is+incorrect.");
+  if (!user || submitted.length !== saved.length || !timingSafeEqual(submitted, saved)) {
+    await db.$executeRaw`
+      INSERT INTO "LoginAttempt" ("email", "failures", "windowStartedAt", "updatedAt")
+      VALUES (${parsed.data.email}, 1, NOW(), NOW())
+      ON CONFLICT ("email") DO UPDATE SET
+        "failures" = CASE
+          WHEN "LoginAttempt"."windowStartedAt" <= NOW() - INTERVAL '15 minutes' THEN 1
+          ELSE "LoginAttempt"."failures" + 1
+        END,
+        "windowStartedAt" = CASE
+          WHEN "LoginAttempt"."windowStartedAt" <= NOW() - INTERVAL '15 minutes' THEN NOW()
+          ELSE "LoginAttempt"."windowStartedAt"
+        END,
+        "updatedAt" = NOW()
+    `;
+    redirect("/?error=Email+or+password+is+incorrect.");
+  }
   const membership = await db.workspaceMembership.findFirst({ where: { userId: user.id }, orderBy: { createdAt: "asc" } });
   if (!membership) redirect("/?error=This+account+does+not+belong+to+a+workspace.");
+  await db.loginAttempt.deleteMany({ where: { email: parsed.data.email } });
   await setCurrentUser(user.id);
   revalidatePath("/");
   messagePath(membership.workspaceId, "notice", `Signed in as ${user.name}.`);
@@ -58,7 +79,7 @@ export async function signOutDemo() {
 
 export async function createWorkspace(data: FormData) {
   const user = await getCurrentUser();
-  if (!user) redirect("/?error=Demo+accounts+are+not+available+yet.+Ask+a+workspace+manager+to+set+up+access.");
+  if (!user) redirect("/?error=Sign+in+before+creating+a+workspace.");
   const sourceWorkspaceId = field(data, "sourceWorkspaceId");
   try {
     await requireRole(sourceWorkspaceId, ["MANAGER"]);
@@ -266,7 +287,7 @@ export async function updateWorkspaceMember(data: FormData) {
   let errorMessage: string | null = null;
   try {
     await requireRole(workspaceId, ["MANAGER"]);
-    const parsed = memberUpdateSchema.parse({ workspaceId, userId: field(data, "userId"), role: field(data, "role"), name: field(data, "name") });
+    const parsed = memberUpdateSchema.parse({ workspaceId, userId: field(data, "userId"), role: field(data, "role"), name: field(data, "name"), password: field(data, "password") });
     await db.$transaction(async (tx) => {
       const membership = await tx.workspaceMembership.findUnique({
         where: { workspaceId_userId: { workspaceId, userId: parsed.userId } },
@@ -277,7 +298,11 @@ export async function updateWorkspaceMember(data: FormData) {
         const managerCount = await tx.workspaceMembership.count({ where: { workspaceId, role: "MANAGER" } });
         if (managerCount <= 1) throw new ActionError("Keep at least one manager in this workspace.");
       }
-      await tx.user.update({ where: { id: parsed.userId }, data: { name: parsed.name } });
+      const passwordSalt = parsed.password ? randomBytes(16).toString("hex") : undefined;
+      await tx.user.update({ where: { id: parsed.userId }, data: {
+        name: parsed.name,
+        ...(parsed.password && passwordSalt ? { passwordSalt, passwordHash: scryptSync(parsed.password, passwordSalt, 64).toString("hex") } : {}),
+      } });
       await tx.workspaceMembership.update({ where: { workspaceId_userId: { workspaceId, userId: parsed.userId } }, data: { role: parsed.role } });
       if (parsed.role === "OBSERVER") {
         await tx.task.updateMany({ where: { project: { workspaceId }, assigneeId: parsed.userId }, data: { assigneeId: null } });
