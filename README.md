@@ -20,21 +20,13 @@ Prerequisites: Node.js 22.12 or newer, npm, and PostgreSQL.
 
 The `predev`, `prebuild`, and `predb:seed` scripts generate the Prisma client from the checked-in schema. `npm run db:studio` opens Prisma Studio.
 
-Run `npm run lint`, `npm run typecheck`, and `npm run test:unit` for local quality checks. `npm run test:e2e` starts the app if one is not already running and checks login, workspace separation, and Observer permissions against the local seeded database. The comment-save browser flow runs only in CI against its disposable database, so local test runs do not add test comments. Pull requests and pushes to `main` or `codex/*` run the checks in GitHub Actions, including migration, build, and browser checks.
+Run `npm run lint`, `npm run typecheck`, and `npm run test:unit` for local quality checks. `npm run test:e2e` starts the app if one is not already running and checks login, workspace separation, and Observer permissions against the local seeded database. The comment-save browser flow runs only in CI against its disposable database, so local test runs do not add test comments. Pull requests and pushes to `main` run the checks in GitHub Actions, including migration, build, and browser checks.
 
 ## Demo data
 
-The seed creates three selectable local demo identities:
+The seed creates local-only Manager, Member, and Observer demo identities and sample workspaces. Their sign-in details are for local development and automated tests; they are not production credentials and are intentionally omitted from this public README. Do not reuse local demo accounts or passwords in an internet-accessible deployment. The seed refuses to run when `NODE_ENV=production`.
 
-| Identity | Workspace role | Email |
-| --- | --- | --- |
-| Alex Morgan | Manager | `manager@studionorth.local` |
-| Sam Lee | Member | `member@studionorth.local` |
-| Taylor Reed | Observer | `observer@studionorth.local` |
-
-All three seeded accounts use the local demo password `StudioNorth475!`. Their passwords are stored as salted scrypt hashes. This login is intended for a classroom demo; rate limiting, password reset, and production account operations remain follow-on work. Each signed, HTTP-only session is checked against workspace membership and role by server actions.
-
-The demo accounts and shared password are local-only. Production sign-in uses separately provisioned accounts; the production-only bootstrap refuses demo seed data and creates a real Manager, Member, and Observer using private passwords. Failed sign-ins are rate-limited per email. The production setup is invite-only and has no email-based password recovery; review the [public release gate](docs/security.md#public-release-gate) and [deployment runbook](docs/deployment.md) before deployment.
+Production sign-in uses separately provisioned accounts. The production-only bootstrap creates a Manager, Member, and Observer using private passwords. Failed sign-ins are rate-limited per email. The production setup is invite-only and has no email-based password recovery; review the [public release gate](docs/security.md#public-release-gate) and [deployment runbook](docs/deployment.md) before deployment.
 
 The seed also creates `Studio North` and `Harbor Works`. Their projects and tasks are separate so workspace isolation is visible immediately. In Studio North, the seeded overdue task has a comment explaining a moved client review, plus a status activity record.
 
