@@ -18,21 +18,54 @@ These are public classroom demo credentials for a seeded local database only. Th
 
 ## Local setup
 
-Prerequisites: Node.js 22.12 or newer, npm, and PostgreSQL.
+Prerequisites: Node.js 22.12 or newer, npm, and Docker Desktop with Docker Compose v2. The included PostgreSQL service is for local development only and binds to `127.0.0.1` on port `55432` to avoid the usual local PostgreSQL ports `5432` and `5433`.
 
-1. Create local PostgreSQL databases named `studionorth` and `studionorth_shadow`; give the application role ownership of both so Prisma can use the second database for development migration diffs.
-2. Copy `.env.example` to `.env`. Set `DATABASE_URL` and `SHADOW_DATABASE_URL` to the local database credentials and replace `SESSION_SECRET` with a long random string. Keep `.env` private; it is ignored by Git.
-3. Install dependencies with `npm install`.
-4. Apply the migration and create the demo dataset:
+1. Start Docker Desktop. In PowerShell, copy the environment template and install the exact dependencies from the lockfile. If `.env` already exists, keep it; verify its database URLs match the PostgreSQL server you plan to use.
+
+   ```powershell
+   if (-not (Test-Path .env)) {
+       Copy-Item .env.example .env
+   } else {
+       Write-Host ".env already exists; keeping it. Check its values instead of overwriting it."
+   }
+   npm ci
+   ```
+
+2. Open `.env` and replace `SESSION_SECRET` with a fresh random value. Generate one in PowerShell with:
+
+   ```powershell
+   node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+   ```
+
+   The database URLs in `.env.example` match `compose.yaml`; if you kept an existing `.env`, verify that both URLs point to the database service you will use. Their database password is a local-only development value; do not reuse it outside this local container. Keep `.env` private; it is ignored by Git.
+
+3. Start PostgreSQL and check that its health status becomes `healthy`:
+
+   ```powershell
+   docker compose up -d postgres
+   docker compose ps
+   ```
+
+   On a fresh Docker volume, Compose creates both `studionorth` and `studionorth_shadow`. Prisma uses the second database for development migration diffs. The SQL initialization file runs only when Docker creates a new data volume.
+
+4. Apply the checked-in migrations, then seed the demo records:
 
    ```powershell
    npm run db:migrate
    npm run db:seed
    ```
 
-5. Start the app with `npm run dev` and open `http://localhost:3000`.
+5. Start the app and open `http://localhost:3000`:
 
-The `predev`, `prebuild`, and `predb:seed` scripts generate the Prisma client from the checked-in schema. `npm run db:studio` opens Prisma Studio.
+   ```powershell
+   npm run dev
+   ```
+
+   Keep this terminal open while using the app. Press `Ctrl+C` to stop Next.js. To stop PostgreSQL but preserve its data, run `docker compose down`. **Do not run `docker compose down -v` unless you intend to delete the local database volume and all its data.**
+
+If port `55432` is already in use, change the host port in `compose.yaml` and the port in both database URLs in `.env` to the same available port. If you prefer an existing PostgreSQL server, create both databases and make sure the application role owns both; development migrations may reset the shadow database. Set both URLs to that server and port. Never point the local seed command at production data.
+
+The `predev`, `prebuild`, and `predb:seed` scripts generate the Prisma client from the checked-in schema. `npm run db:studio` starts Prisma Studio; open the URL printed in the terminal. In pgAdmin, connect to host `127.0.0.1`, port `55432`, database `studionorth`, and user `studionorth_app`; use the local-only password from `compose.yaml`. Re-running `npm run db:seed` upserts the standard demo records and resets those specific seeded rows to their sample values; it does not clear the database.
 
 Run `npm run lint`, `npm run typecheck`, and `npm run test:unit` for local quality checks. `npm run test:e2e` starts the app if one is not already running and checks login, workspace separation, and Observer permissions against the local seeded database. The comment-save browser flow runs only in CI against its disposable database, so local test runs do not add test comments. Pull requests and pushes to `main` run the checks in GitHub Actions, including migration, build, and browser checks.
 
