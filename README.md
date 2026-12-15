@@ -2,6 +2,20 @@
 
 Studio North is an SFWE475 project planning board for client teams. The current implementation covers workspaces, projects, milestones, task assignment, priorities, estimates, due dates, a three-column status board, comments, status activity, filters, workload counts, and a read-only Observer demo.
 
+## Local demo sign-in
+
+After running `npm run db:seed`, use one of these accounts to sign in to the local app at `http://localhost:3000`:
+
+| Role | Email |
+| --- | --- |
+| Manager | `manager@studionorth.local` |
+| Member | `member@studionorth.local` |
+| Observer (read-only) | `observer@studionorth.local` |
+
+**Shared local demo password:** `StudioNorth475!`
+
+These are public classroom demo credentials for a seeded local database only. They are not production accounts. Never reuse this password for a deployed app; production accounts must be provisioned with unique private passwords. The demo seed refuses to run when `NODE_ENV=production`.
+
 ## Local setup
 
 Prerequisites: Node.js 22.12 or newer, npm, and PostgreSQL.
@@ -24,7 +38,7 @@ Run `npm run lint`, `npm run typecheck`, and `npm run test:unit` for local quali
 
 ## Demo data
 
-The seed creates local-only Manager, Member, and Observer demo identities and sample workspaces. Their sign-in details are for local development and automated tests; they are not production credentials and are intentionally omitted from this public README. Do not reuse local demo accounts or passwords in an internet-accessible deployment. The seed refuses to run when `NODE_ENV=production`.
+The seed creates local-only Manager, Member, and Observer demo identities and sample workspaces. Do not reuse local demo accounts or passwords in an internet-accessible deployment. The seed refuses to run when `NODE_ENV=production`.
 
 Production sign-in uses separately provisioned accounts. The production-only bootstrap creates a Manager, Member, and Observer using private passwords. Failed sign-ins are rate-limited per email. The production setup is invite-only and has no email-based password recovery; review the [public release gate](docs/security.md#public-release-gate) and [deployment runbook](docs/deployment.md) before deployment.
 
